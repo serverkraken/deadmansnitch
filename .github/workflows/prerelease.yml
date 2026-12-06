@@ -9,14 +9,12 @@ jobs:
       contents: read
       packages: write
       id-token: write
-      attestations: write
-      artifact-metadata: write
       pull-requests: write
     secrets: inherit
     with:
       prerelease: true
-      dockerfile: Dockerfile
-      image_name: serverkraken/deadmansnitch
+      dockerfile: "Dockerfile"
+      image_name: "serverkraken/deadmansnitch"
       sign: ${{ fromJSON(vars.SK_SIGN || 'true') }}
       attest: ${{ fromJSON(vars.SK_ATTEST || 'true') }}
       sbom: ${{ fromJSON(vars.SK_SBOM || 'true') }}
@@ -30,6 +28,7 @@ jobs:
       actions: read
     secrets: inherit
     with:
-      image_ref: ${{ needs.build.outputs.image_ref }}
+      image_ref: "${{ needs.build.outputs.image_ref }}"
+      platforms: linux/amd64,linux/arm64
       severity: ${{ vars.SK_TRIVY_SEVERITY || 'HIGH,CRITICAL' }}
       trivy_version: ${{ vars.SK_TRIVY_VERSION || '' }}
