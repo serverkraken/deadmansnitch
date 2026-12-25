@@ -31,5 +31,6 @@ jobs:
     with:
       working_directory: .
       python_version: ${{ vars.SK_PYTHON_VERSION || '' }}
+      coverage_source: app
       coverage_threshold: ${{ fromJSON(vars.SK_COVERAGE_THRESHOLD || '80') }}
     secrets: inherit
