@@ -1,7 +1,9 @@
 name: release
 on:
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: ["main"]
 
 permissions:
   contents: write
@@ -16,14 +18,24 @@ permissions:
 
 jobs:
   release-please:
-    uses: serverkraken/reusable-workflows/.github/workflows/semantic-release.yml@v4
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_sha == github.sha &&
+       github.event.workflow_run.conclusion == 'success')
+    uses: serverkraken/reusable-workflows/.github/workflows/semantic-release.yml@v5
     secrets: inherit
 
   docker-build:
+    permissions: {contents: read, packages: write, id-token: write, pull-requests: write}
     needs: [release-please]
     if: needs.release-please.outputs.release_created == 'true'
-    uses: serverkraken/reusable-workflows/.github/workflows/docker-build.yml@v4
+    uses: serverkraken/reusable-workflows/.github/workflows/docker-build.yml@v5
     with:
+      ref: "${{ needs.release-please.outputs.tag_name }}"
+      defer_publication: true
+      platforms: &platforms-docker-build "linux/amd64,linux/arm64"
       dockerfile: Dockerfile
       image_name: serverkraken/deadmansnitch
       tag: ${{ needs.release-please.outputs.tag_name }}
@@ -34,9 +46,19 @@ jobs:
 
   scan:
     needs: [docker-build]
-    uses: serverkraken/reusable-workflows/.github/workflows/trivy-image.yml@v4
+    uses: serverkraken/reusable-workflows/.github/workflows/trivy-image.yml@v5
     with:
+      platforms: *platforms-docker-build
       image_ref: ${{ needs.docker-build.outputs.image_ref }}
       severity: ${{ vars.SK_TRIVY_SEVERITY || 'HIGH,CRITICAL' }}
       trivy_version: ${{ vars.SK_TRIVY_VERSION || '' }}
     secrets: inherit
+
+  promote:
+    needs: [release-please, docker-build, scan]
+    if: always() && !cancelled() && needs.release-please.result == 'success' && (needs.release-please.outputs.release_created == 'true' || (needs.release-please.outputs.paths_released != '' && needs.release-please.outputs.paths_released != '[]'))
+    uses: serverkraken/reusable-workflows/.github/workflows/docker-promote.yml@v5
+    permissions: {contents: read, packages: write}
+    with:
+      results: ${{ toJSON(needs) }}
+      components: '{"docker-build":"."}'

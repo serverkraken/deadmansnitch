@@ -1,10 +1,16 @@
 name: ci
 on:
+  push:
+    branches: ["main"]
   pull_request:
+
+concurrency:
+  group: sk-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   secscan:
-    uses: serverkraken/reusable-workflows/.github/workflows/trivy-fs.yml@v4
+    uses: serverkraken/reusable-workflows/.github/workflows/trivy-fs.yml@v5
     permissions:
       contents: read
       security-events: write
@@ -15,15 +21,16 @@ jobs:
     secrets: inherit
 
   lint-python-root:
-    uses: serverkraken/reusable-workflows/.github/workflows/lint-python.yml@v4
+    uses: serverkraken/reusable-workflows/.github/workflows/lint-python.yml@v5
     with:
       working_directory: .
       python_version: ${{ vars.SK_PYTHON_VERSION || '' }}
     secrets: inherit
   test-python-root:
-    uses: serverkraken/reusable-workflows/.github/workflows/test-python.yml@v4
+    uses: serverkraken/reusable-workflows/.github/workflows/test-python.yml@v5
     with:
       working_directory: .
       python_version: ${{ vars.SK_PYTHON_VERSION || '' }}
+      coverage_source: app
       coverage_threshold: ${{ fromJSON(vars.SK_COVERAGE_THRESHOLD || '80') }}
     secrets: inherit
