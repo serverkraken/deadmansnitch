@@ -32,6 +32,6 @@ jobs:
     secrets: inherit
     with:
       platforms: *platforms-build
-      image_ref: ${{ needs.build.outputs.image_ref }}
+      image_ref: ${{ needs.build.outputs.digest_ref }}
       severity: ${{ vars.SK_TRIVY_SEVERITY || 'HIGH,CRITICAL' }}
       trivy_version: ${{ vars.SK_TRIVY_VERSION || '' }}
