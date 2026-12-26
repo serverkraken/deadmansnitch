@@ -3,6 +3,7 @@ on:
   push:
     branches: ["main"]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
 concurrency:
   group: sk-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
@@ -34,3 +35,12 @@ jobs:
       coverage_source: app
       coverage_threshold: ${{ fromJSON(vars.SK_COVERAGE_THRESHOLD || '80') }}
     secrets: inherit
+
+  image-check:
+    uses: serverkraken/reusable-workflows/.github/workflows/image-check.yml@v5
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      images: >-
+        [{"name":"serverkraken/deadmansnitch","dockerfile":"Dockerfile"}]
