@@ -19,14 +19,12 @@ jobs:
     with:
       severity: ${{ vars.SK_TRIVY_SEVERITY || 'HIGH,CRITICAL' }}
       trivy_version: ${{ vars.SK_TRIVY_VERSION || '' }}
-    secrets: inherit
 
   lint-python-root:
     uses: serverkraken/reusable-workflows/.github/workflows/lint-python.yml@v5
     with:
       working_directory: .
       python_version: ${{ vars.SK_PYTHON_VERSION || '' }}
-    secrets: inherit
   test-python-root:
     uses: serverkraken/reusable-workflows/.github/workflows/test-python.yml@v5
     with:
@@ -34,7 +32,6 @@ jobs:
       python_version: ${{ vars.SK_PYTHON_VERSION || '' }}
       coverage_source: app
       coverage_threshold: ${{ fromJSON(vars.SK_COVERAGE_THRESHOLD || '80') }}
-    secrets: inherit
 
   image-check:
     uses: serverkraken/reusable-workflows/.github/workflows/image-check.yml@v5
