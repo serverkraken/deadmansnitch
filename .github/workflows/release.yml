@@ -35,7 +35,7 @@ jobs:
     if: needs.release-please.outputs.release_created == 'true'
     uses: serverkraken/reusable-workflows/.github/workflows/docker-build.yml@v5
     with:
-      ref: "${{ needs.release-please.outputs.tag_name }}"
+      ref: "${{ github.event.workflow_run.head_sha }}"
       defer_publication: true
       platforms: &platforms-docker-build "linux/amd64,linux/arm64"
       dockerfile: Dockerfile
@@ -62,5 +62,6 @@ jobs:
     uses: serverkraken/reusable-workflows/.github/workflows/docker-promote.yml@v5
     permissions: {contents: read, packages: write}
     with:
+      expected_sha: ${{ github.event.workflow_run.head_sha }}
       results: ${{ toJSON(needs) }}
       components: '{"docker-build":"."}'
